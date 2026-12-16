@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#10182d">
 <title>VOICE BRIDGE AI</title>
-
 <style>
 *{box-sizing:border-box}
 body{
@@ -210,6 +209,46 @@ footer{text-align:center;color:#8495ad;padding:25px}
 </section>
 
 </main>
+
+<section class="card">
+  <h2>🌐 Traduction intelligente de texte</h2>
+
+  <p style="color:#aab8ce">
+    Traduisez vos textes entre le français, l'anglais,
+    le chinois mandarin et l'espagnol.
+  </p>
+
+  <label>Votre texte à traduire</label>
+  <textarea id="translationInput"
+    placeholder="Écrivez ou collez votre texte ici..."
+    maxlength="450"
+    style="width:100%;min-height:120px;padding:14px;
+    background:#0d1930;color:white;border:1px solid #344968;
+    border-radius:9px;resize:vertical">
+  </textarea>
+
+  <button class="primary" id="translateButton"
+    onclick="translateText()">
+    🌍 Traduire maintenant
+  </button>
+
+  <div id="translationStatus"
+    style="margin-top:15px;color:#55d6c2">
+  </div>
+
+  <label>Résultat de la traduction</label>
+  <textarea id="translationOutput"
+    readonly
+    placeholder="Votre traduction apparaîtra ici..."
+    style="width:100%;min-height:120px;padding:14px;
+    background:#0d1930;color:white;border:1px solid #344968;
+    border-radius:9px">
+  </textarea>
+
+  <button onclick="copyTranslation()">
+    📋 Copier la traduction
+  </button>
+</section>
 
 <footer>
  VOICE BRIDGE AI © 2026 — Multilingual AI Translation
