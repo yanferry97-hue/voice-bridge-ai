@@ -1,0 +1,295 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#10182d">
+<title>VOICE BRIDGE AI</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#0b1222;
+ color:#fff;
+}
+header{
+ padding:24px 6%;
+ background:#111d35;
+ border-bottom:1px solid #263653;
+}
+.logo{font-size:25px;font-weight:bold;color:#55d6c2}
+header p{color:#aab8ce;margin-bottom:0}
+.container{max-width:1050px;margin:30px auto;padding:15px}
+.hero{text-align:center;margin-bottom:30px}
+.hero h1{font-size:32px}
+.hero p{color:#aab8ce;line-height:1.6}
+.card{
+ background:#15223a;
+ border:1px solid #293b59;
+ border-radius:16px;
+ padding:22px;
+ margin-bottom:20px;
+}
+.languages{
+ display:grid;
+ grid-template-columns:1fr auto 1fr;
+ gap:12px;
+ align-items:end;
+}
+label{display:block;margin-bottom:9px;color:#b8c7dc}
+select,input{
+ width:100%;
+ padding:13px;
+ border-radius:9px;
+ border:1px solid #344968;
+ background:#0d1930;
+ color:white;
+}
+button{
+ border:0;
+ border-radius:9px;
+ padding:13px 18px;
+ background:#20bba9;
+ color:#071c26;
+ font-weight:bold;
+ cursor:pointer;
+}
+button:hover{opacity:.85}
+.swap{background:#263c5b;color:white}
+.modules{
+ display:grid;
+ grid-template-columns:repeat(2,1fr);
+ gap:12px;
+}
+.module{
+ padding:18px;
+ background:#1c2d49;
+ border:1px solid #304866;
+ border-radius:12px;
+ cursor:pointer;
+ color:white;
+ text-align:left;
+}
+.module.active{border:2px solid #20bba9}
+.module strong{display:block;margin-bottom:7px}
+.module small{color:#b5c4d8}
+.upload{
+ border:2px dashed #46617e;
+ border-radius:12px;
+ padding:30px 15px;
+ text-align:center;
+ margin-top:15px;
+}
+.upload p{color:#b5c4d8}
+.primary{width:100%;margin-top:18px;font-size:16px}
+#status{margin-top:15px;color:#55d6c2;text-align:center}
+#preview{margin-top:15px}
+video,audio{width:100%;margin-top:12px}
+footer{text-align:center;color:#8495ad;padding:25px}
+@media(max-width:600px){
+ .modules{grid-template-columns:1fr}
+ .languages{grid-template-columns:1fr}
+ .swap{width:100%}
+ .hero h1{font-size:25px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">🌐 VOICE BRIDGE AI</div>
+ <p>Comprenez le monde, sans barrière linguistique.</p>
+</header>
+
+<main class="container">
+
+<section class="hero">
+ <h1>Votre traducteur intelligent</h1>
+ <p>Traduisez vos conversations, discours, chants,
+ enregistrements audio et vidéos dans quatre langues.</p>
+</section>
+
+<section class="card">
+ <h2>🌍 Choisir les langues</h2>
+
+ <div class="languages">
+  <div>
+   <label>Langue originale</label>
+   <select id="source">
+    <option value="auto">Détection automatique</option>
+    <option value="fr">🇫🇷 Français</option>
+    <option value="en">🇬🇧 Anglais</option>
+    <option value="zh">🇨🇳 Chinois mandarin</option>
+    <option value="es">🇪🇸 Espagnol</option>
+   </select>
+  </div>
+
+  <button class="swap" onclick="swapLanguages()">⇄</button>
+
+  <div>
+   <label>Langue de traduction</label>
+   <select id="target">
+    <option value="en">🇬🇧 Anglais</option>
+    <option value="fr">🇫🇷 Français</option>
+    <option value="zh">🇨🇳 Chinois mandarin</option>
+    <option value="es">🇪🇸 Espagnol</option>
+   </select>
+  </div>
+ </div>
+</section>
+
+<section class="card">
+ <h2>🎯 Type de traduction</h2>
+
+ <div class="modules">
+  <button class="module active" data-mode="live" onclick="chooseMode(this)">
+   <strong>🎙️ Traduction en direct</strong>
+   <small>Conversations et discours</small>
+  </button>
+
+  <button class="module" data-mode="audio" onclick="chooseMode(this)">
+   <strong>🎧 Traduction audio</strong>
+   <small>MP3, WAV, M4A</small>
+  </button>
+
+  <button class="module" data-mode="video" onclick="chooseMode(this)">
+   <strong>🎬 Traduction vidéo</strong>
+   <small>Films et documentaires</small>
+  </button>
+
+  <button class="module" data-mode="song" onclick="chooseMode(this)">
+   <strong>🎵 Traduction de chants</strong>
+   <small>Gospel, musique et chansons</small>
+  </button>
+ </div>
+</section>
+
+<section class="card">
+ <h2>📂 Importer votre contenu</h2>
+
+ <div class="upload">
+  <div style="font-size:40px">☁️</div>
+  <h3>Sélectionnez un fichier</h3>
+  <p>Audio ou vidéo depuis votre appareil</p>
+  <input type="file" id="file" accept="audio/*,video/*">
+  <div id="preview"></div>
+ </div>
+
+ <button class="primary" onclick="startTranslation()">
+  🚀 Démarrer la traduction
+ </button>
+
+ <div id="status" aria-live="polite">
+  En attente de votre fichier.
+ </div>
+</section>
+
+<section class="card">
+ <h2>🗣️ Options vocales</h2>
+ <label>Style de restitution</label>
+ <select id="voice">
+  <option value="preserve">Préserver autant que possible la voix originale</option>
+  <option value="male">Voix masculine artificielle</option>
+  <option value="female">Voix féminine artificielle</option>
+ </select>
+ <p style="color:#aab8ce;font-size:13px">
+  La préservation de la voix originale nécessitera un moteur
+  spécialisé de conversion vocale.
+ </p>
+</section>
+
+<section class="card">
+ <h2>📜 Historique</h2>
+ <p style="color:#aab8ce">
+  Vos traductions apparaîtront ici lorsque le moteur IA sera connecté.
+ </p>
+</section>
+
+</main>
+
+<footer>
+ VOICE BRIDGE AI © 2026 — Multilingual AI Translation
+</footer>
+
+<script>
+let currentMode = "live";
+
+function chooseMode(button){
+ document.querySelectorAll(".module").forEach(
+  b=>b.classList.remove("active")
+ );
+ button.classList.add("active");
+ currentMode=button.dataset.mode;
+ document.getElementById("status").textContent=
+ "Mode sélectionné : "+button.innerText.trim();
+}
+
+function swapLanguages(){
+ const source=document.getElementById("source");
+ const target=document.getElementById("target");
+
+ if(source.value==="auto"){
+  document.getElementById("status").textContent=
+  "Choisissez d'abord une langue source.";
+  return;
+ }
+
+ const old=source.value;
+ source.value=target.value;
+ target.value=old;
+}
+
+document.getElementById("file").addEventListener("change",function(){
+ const file=this.files[0];
+ const preview=document.getElementById("preview");
+ preview.innerHTML="";
+
+ if(!file)return;
+
+ const url=URL.createObjectURL(file);
+ const info=document.createElement("p");
+ info.textContent=file.name+" — "+(file.size/1048576).toFixed(2)+" Mo";
+ preview.appendChild(info);
+
+ if(file.type.startsWith("audio/")){
+  const player=document.createElement("audio");
+  player.controls=true;
+  player.src=url;
+  preview.appendChild(player);
+ }else if(file.type.startsWith("video/")){
+  const player=document.createElement("video");
+  player.controls=true;
+  player.src=url;
+  preview.appendChild(player);
+ }
+
+ document.getElementById("status").textContent=
+ "Fichier chargé. Prêt pour le traitement.";
+});
+
+function startTranslation(){
+ const file=document.getElementById("file").files[0];
+
+ if(currentMode==="live"){
+  document.getElementById("status").textContent=
+  "Le moteur de traduction en direct sera activé dans une prochaine étape.";
+  return;
+ }
+
+ if(!file){
+  document.getElementById("status").textContent=
+  "Veuillez d'abord sélectionner un fichier.";
+  return;
+ }
+
+ document.getElementById("status").textContent=
+ "Fichier prêt. Le moteur IA de traduction doit encore être connecté.";
+}
+</script>
+
+</body>
+</html>
