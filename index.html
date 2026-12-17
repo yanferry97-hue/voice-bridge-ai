@@ -464,7 +464,15 @@ if (voiceBridgeFile) {
         throw new Error(result.error || "La transcription a échoué.");
       }
 
-      transcriptionResult.textContent = result.text || "Aucun texte reconnu.";
+      const recognizedText = result.text || "";
+transcriptionResult.textContent = recognizedText;
+
+const inputForTranslation = document.getElementById("translationInput");
+
+if (recognizedText && inputForTranslation) {
+  inputForTranslation.value = recognizedText;
+  await translateText();
+}
 
     } catch (error) {
       transcriptionResult.textContent = "Erreur : " + error.message;
