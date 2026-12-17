@@ -510,6 +510,93 @@ if (recognizedText && inputForTranslation) {
   });
 }
 
+
+function installVoiceReader() {
+  const output = document.getElementById("translationOutput");
+
+  if (!output || document.getElementById("voiceReader")) return;
+
+  const reader = document.createElement("div");
+  reader.id = "voiceReader";
+  reader.style.marginTop = "15px";
+
+  const label = document.createElement("label");
+  label.textContent = "Choisir la voix : ";
+
+  const select = document.createElement("select");
+  select.id = "voiceGender";
+  select.innerHTML = `
+    <option value="female">Voix féminine</option>
+    <option value="male">Voix masculine</option>
+  `;
+
+  const speakButton = document.createElement("button");
+  speakButton.type = "button";
+  speakButton.textContent = "🔊 Écouter la traduction";
+
+  const stopButton = document.createElement("button");
+  stopButton.type = "button";
+  stopButton.textContent = "⏹ Arrêter";
+
+  reader.append(label, select, speakButton, stopButton);
+  output.insertAdjacentElement("afterend", reader);
+
+  speakButton.addEventListener("click", () => {
+    const text = output.value.trim();
+
+    if (!text) {
+      alert("Aucune traduction disponible à lire.");
+      return;
+    }
+
+    if (!window.speechSynthesis) {
+      alert("La lecture vocale n'est pas disponible.");
+      return;
+    }
+
+    const languages = {
+      fr: "fr-FR",
+      en: "en-US",
+      zh: "zh-CN",
+      es: "es-ES",
+      de: "de-DE"
+    };
+
+    const target = document.getElementById("target").value;
+    const utterance = new SpeechSynthesisUtterance(text);
+
+    utterance.lang = languages[target] || "fr-FR";
+
+    const voices = speechSynthesis.getVoices();
+    const matching = voices.filter(v =>
+      v.lang.toLowerCase().startsWith(target)
+    );
+
+    const gender = select.value;
+
+    const preferred = matching.find(v =>
+      gender === "female"
+        ? /female|woman|samantha|zira|susan|eva/i.test(v.name)
+        : /male|man|david|mark|daniel|thomas/i.test(v.name)
+    );
+
+    if (preferred) {
+      utterance.voice = preferred;
+    } else if (matching.length > 0) {
+      utterance.voice = matching[0];
+    }
+
+    speechSynthesis.cancel();
+    speechSynthesis.speak(utterance);
+  });
+
+  stopButton.addEventListener("click", () => {
+    speechSynthesis.cancel();
+  });
+}
+
+installVoiceReader();
+
 </script>
  
 </body>
