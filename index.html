@@ -312,14 +312,9 @@ document.getElementById("file").addEventListener("change",function(){
  "Fichier chargé. Prêt pour le traitement.";
 });
 
-function startTranslation(){
- const file=document.getElementById("file").files[0];
 
- if(currentMode==="live"){
-  document.getElementById("status").textContent=
-  "Le moteur de traduction en direct sera activé dans une prochaine étape.";
-  return;
- }
+async function startTranslation(){
+ const file=document.getElementById("file").files[0];
 
  if(!file){
   document.getElementById("status").textContent=
@@ -327,9 +322,41 @@ function startTranslation(){
   return;
  }
 
- document.getElementById("status").textContent=
- "Fichier prêt. Le moteur IA de traduction doit encore être connecté.";
+ const status=document.getElementById("status");
+ status.textContent="Transcription en cours...";
+
+ try {
+  const formData=new FormData();
+  formData.append("file",file);
+
+  const response=await fetch(
+   "https://white-mud-87ff.yanferry97.workers.dev/",
+   {method:"POST",body:formData}
+  );
+
+  const result=await response.json();
+
+  if(!response.ok){
+   throw new Error(result.error || "Échec de la transcription.");
+  }
+
+  const recognizedText=result.text || "";
+  const input=document.getElementById("translationInput");
+
+  if(!recognizedText){
+   throw new Error("Aucun texte reconnu.");
+  }
+
+  input.value=recognizedText;
+  status.textContent="Transcription terminée. Traduction en cours...";
+
+  await translateText();
+
+ } catch(error) {
+  status.textContent="Erreur : "+error.message;
+ }
 }
+
  
 async function translateText() {
   const input = document.getElementById("translationInput");
