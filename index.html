@@ -536,7 +536,7 @@ function addVoiceReader() {
   output.insertAdjacentElement("afterend", reader);
 
   document.getElementById("speakTranslation").addEventListener("click", () => {
-    const text = output.innerText.trim();
+    const text = outpuconst text = output.value || output.textContent || output.innerHTML.replace(/<[^>]*>/g, " ").trim();t.innerText.trim();
 
     if (!text) {
       alert("Aucune traduction à lire.");
