@@ -412,6 +412,69 @@ function copyTranslation() {
     });
 }
 
+
+const voiceBridgeFile = document.getElementById("file");
+
+if (voiceBridgeFile) {
+  const transcribeButton = document.createElement("button");
+  transcribeButton.textContent = "Transcrire mon fichier";
+  transcribeButton.type = "button";
+  transcribeButton.disabled = true;
+
+  const transcriptionResult = document.createElement("div");
+  transcriptionResult.style.marginTop = "15px";
+  transcriptionResult.style.whiteSpace = "pre-wrap";
+
+  voiceBridgeFile.insertAdjacentElement("afterend", transcribeButton);
+  transcribeButton.insertAdjacentElement("afterend", transcriptionResult);
+
+  voiceBridgeFile.addEventListener("change", () => {
+    transcribeButton.disabled = !voiceBridgeFile.files.length;
+    transcriptionResult.textContent = "";
+  });
+
+  transcribeButton.addEventListener("click", async () => {
+    const file = voiceBridgeFile.files[0];
+    if (!file) return;
+
+    if (file.size > 25 * 1024 * 1024) {
+      transcriptionResult.textContent = "Fichier trop volumineux : maximum 25 Mo.";
+      return;
+    }
+
+    transcribeButton.disabled = true;
+    transcribeButton.textContent = "Transcription en cours...";
+    transcriptionResult.textContent = "Veuillez patienter...";
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const response = await fetch(
+        "https://white-mud-87ff.yanferry97.workers.dev/",
+        {
+          method: "POST",
+          body: formData
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "La transcription a échoué.");
+      }
+
+      transcriptionResult.textContent = result.text || "Aucun texte reconnu.";
+
+    } catch (error) {
+      transcriptionResult.textContent = "Erreur : " + error.message;
+    } finally {
+      transcribeButton.disabled = false;
+      transcribeButton.textContent = "Transcrire mon fichier";
+    }
+  });
+}
+
 </script>
  
 </body>
