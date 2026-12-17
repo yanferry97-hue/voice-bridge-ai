@@ -510,6 +510,87 @@ if (recognizedText && inputForTranslation) {
   });
 }
 
+function addVoiceReader() {
+  const output = document.getElementById("translationOutput");
+
+  if (!output || document.getElementById("voiceReader")) return;
+
+  const reader = document.createElement("div");
+  reader.id = "voiceReader";
+  reader.style.marginTop = "15px";
+
+  reader.innerHTML = `
+    <label for="voiceGender">Choisir la voix :</label>
+    <select id="voiceGender">
+      <option value="female">Voix féminine</option>
+      <option value="male">Voix masculine</option>
+    </select>
+    <button type="button" id="speakTranslation">
+      🔊 Écouter la traduction
+    </button>
+    <button type="button" id="stopTranslation">
+      ⏹ Arrêter
+    </button>
+  `;
+
+  output.insertAdjacentElement("afterend", reader);
+
+  document.getElementById("speakTranslation").addEventListener("click", () => {
+    const text = output.innerText.trim();
+
+    if (!text) {
+      alert("Aucune traduction à lire.");
+      return;
+    }
+
+    if (!("speechSynthesis" in window)) {
+      alert("La lecture vocale n'est pas disponible sur ce navigateur.");
+      return;
+    }
+
+    speechSynthesis.cancel();
+
+    const utterance = new SpeechSynthesisUtterance(text);
+    const language = document.getElementById("target").value;
+
+    const languageCodes = {
+      fr: "fr-FR",
+      en: "en-US",
+      zh: "zh-CN",
+      es: "es-ES",
+      de: "de-DE"
+    };
+
+    utterance.lang = languageCodes[language] || "fr-FR";
+
+    const voices = speechSynthesis.getVoices();
+    const gender = document.getElementById("voiceGender").value;
+
+    const matchingVoices = voices.filter(voice =>
+      voice.lang.toLowerCase().startsWith(language)
+    );
+
+    const selectedVoice = matchingVoices.find(voice =>
+      gender === "female"
+        ? /female|woman|zira|samantha|susan|eva|lucia/i.test(voice.name)
+        : /male|man|david|mark|daniel|jorge|thomas/i.test(voice.name)
+    );
+
+    if (selectedVoice) {
+      utterance.voice = selectedVoice;
+    }
+
+    speechSynthesis.speak(utterance);
+  });
+
+  document.getElementById("stopTranslation").addEventListener("click", () => {
+    speechSynthesis.cancel();
+  });
+}
+
+addVoiceReader();
+
+
 </script>
  
 </body>
