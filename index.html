@@ -598,38 +598,28 @@ function installVoiceReader() {
 
 installVoiceReader();
 
-// Enregistrement local de la voix de traduction (test navigateur)
+// Import d'un vrai fichier audio généré par le moteur vocal
 function installTranslationAudioExport() {
   const reader = document.getElementById("voiceReader");
-  if (!reader || document.getElementById("recordTranslationAudio")) return;
+  if (!reader || document.getElementById("translationAudioFile")) return;
 
-  const recordButton = document.createElement("button");
-  recordButton.id = "recordTranslationAudio";
-  recordButton.type = "button";
-  recordButton.textContent = "🎙️ Enregistrer la traduction";
+  const audioLabel = document.createElement("label");
+  audioLabel.textContent = "Importer l'audio MP3 créé avec le moteur vocal :";
+  audioLabel.style.display = "block";
+  audioLabel.style.marginTop = "16px";
 
-  const finishButton = document.createElement("button");
-  finishButton.type = "button";
-  finishButton.textContent = "⏹ Terminer et créer le fichier";
-  finishButton.disabled = true;
-  finishButton.style.marginLeft = "8px";
-
-  const downloadLink = document.createElement("a");
-  downloadLink.textContent = "⬇️ Télécharger l'audio de traduction";
-  downloadLink.download = "voice-bridge-traduction.webm";
-  downloadLink.hidden = true;
-  downloadLink.style.display = "block";
-  downloadLink.style.marginTop = "12px";
-  downloadLink.style.color = "#55d6c2";
+  const audioFileInput = document.createElement("input");
+  audioFileInput.id = "translationAudioFile";
+  audioFileInput.type = "file";
+  audioFileInput.accept = "audio/mpeg,audio/mp3,audio/wav,audio/ogg,audio/webm";
+  audioFileInput.style.display = "block";
+  audioFileInput.style.marginTop = "8px";
 
   const mp4Button = document.createElement("button");
   mp4Button.type = "button";
   mp4Button.textContent = "🎬 Créer la vidéo MP4";
   mp4Button.disabled = true;
-  mp4Button.hidden = false;
   mp4Button.style.display = "block";
-  mp4Button.style.visibility = "visible";
-  mp4Button.style.opacity = "1";
   mp4Button.style.marginTop = "12px";
   mp4Button.style.padding = "12px 18px";
   mp4Button.style.background = "#087f75";
@@ -650,59 +640,18 @@ function installTranslationAudioExport() {
   exportStatus.style.color = "#55d6c2";
   exportStatus.setAttribute("aria-live", "polite");
 
-  reader.append(recordButton, finishButton, downloadLink, mp4Button, mp4Link, exportStatus);
+  reader.append(audioLabel, audioFileInput, mp4Button, mp4Link, exportStatus);
 
   let translationAudioBlob = null;
-  let captureStream = null;
-  let mediaRecorder = null;
-  let audioChunks = [];
 
-  recordButton.addEventListener("click", async () => {
-    try {
-      if (!navigator.mediaDevices?.getDisplayMedia || !window.MediaRecorder) {
-        throw new Error("L'enregistrement audio n'est pas pris en charge par ce navigateur.");
-      }
-      captureStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
-      if (!captureStream.getAudioTracks().length) {
-        captureStream.getTracks().forEach(track => track.stop());
-        captureStream = null;
-        throw new Error("Aucun son partagé. Choisissez l'onglet de l'application et activez le partage audio.");
-      }
-
-      const audioStream = new MediaStream(captureStream.getAudioTracks());
-      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-        ? "audio/webm;codecs=opus" : "audio/webm";
-      mediaRecorder = new MediaRecorder(audioStream, { mimeType });
-      audioChunks = [];
-      mediaRecorder.ondataavailable = event => {
-        if (event.data.size) audioChunks.push(event.data);
-      };
-      mediaRecorder.onstop = () => {
-        const blob = new Blob(audioChunks, { type: "audio/webm" });
-        translationAudioBlob = blob;
-        mp4Button.disabled = false;
-        mp4Link.hidden = true;
-        const url = URL.createObjectURL(blob);
-        downloadLink.href = url;
-        downloadLink.hidden = false;
-        exportStatus.textContent = "Fichier audio prêt. Tu peux le télécharger.";
-        if (captureStream) captureStream.getTracks().forEach(track => track.stop());
-        captureStream = null;
-        recordButton.disabled = false;
-        finishButton.disabled = true;
-      };
-      mediaRecorder.start();
-      recordButton.disabled = true;
-      finishButton.disabled = false;
-      exportStatus.textContent = "Enregistrement actif. Clique maintenant sur « Écouter la traduction ».";
-    } catch (error) {
-      exportStatus.textContent = "Impossible de démarrer : " + error.message;
-    }
-  });
-
-  finishButton.addEventListener("click", () => {
-    if (window.speechSynthesis) speechSynthesis.cancel();
-    if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+  audioFileInput.addEventListener("change", () => {
+    const file = audioFileInput.files && audioFileInput.files[0];
+    translationAudioBlob = file || null;
+    mp4Button.disabled = !translationAudioBlob;
+    mp4Link.hidden = true;
+    exportStatus.textContent = translationAudioBlob
+      ? "Audio importé. Tu peux maintenant créer la vidéo MP4."
+      : "Choisis le fichier audio de la traduction.";
   });
 
   mp4Button.addEventListener("click", async () => {
@@ -712,7 +661,7 @@ function installTranslationAudioExport() {
       return;
     }
     if (!translationAudioBlob) {
-      exportStatus.textContent = "Enregistre d'abord la voix traduite.";
+      exportStatus.textContent = "Importe d'abord le fichier audio de la traduction.";
       return;
     }
 
@@ -720,11 +669,12 @@ function installTranslationAudioExport() {
     mp4Link.hidden = true;
     exportStatus.textContent = "Préparation du moteur vidéo... Cela peut prendre quelques minutes.";
 
+    let ffmpeg;
     try {
       const { FFmpeg } = await import("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js");
       const { fetchFile, toBlobURL } = await import("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js");
 
-      const ffmpeg = new FFmpeg();
+      ffmpeg = new FFmpeg();
       const baseURL = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm";
       const classWorkerURL = "https://raw.githack.com/yanferry97-hue/voice-bridge-ai/feature/video-export-test/ffmpeg-worker/worker.js";
       await ffmpeg.load({
@@ -733,12 +683,16 @@ function installTranslationAudioExport() {
         classWorkerURL
       });
 
-      exportStatus.textContent = "Assemblage de la vidéo et de la voix traduite...";
+      exportStatus.textContent = "Assemblage de la vidéo et de l'audio...";
       await ffmpeg.writeFile("video-source", await fetchFile(videoFile));
-      await ffmpeg.writeFile("voix-traduite.webm", await fetchFile(translationAudioBlob));
+      const audioExtension = translationAudioBlob.name && translationAudioBlob.name.toLowerCase().endsWith(".wav")
+        ? "wav" : translationAudioBlob.name && translationAudioBlob.name.toLowerCase().endsWith(".ogg")
+        ? "ogg" : translationAudioBlob.name && translationAudioBlob.name.toLowerCase().endsWith(".webm")
+        ? "webm" : "mp3";
+      await ffmpeg.writeFile("voix-traduite." + audioExtension, await fetchFile(translationAudioBlob));
       await ffmpeg.exec([
         "-i", "video-source",
-        "-i", "voix-traduite.webm",
+        "-i", "voix-traduite." + audioExtension,
         "-map", "0:v:0",
         "-map", "1:a:0",
         "-c:v", "copy",
@@ -753,18 +707,17 @@ function installTranslationAudioExport() {
       const mp4Blob = new Blob([output], { type: "video/mp4" });
       mp4Link.href = URL.createObjectURL(mp4Blob);
       mp4Link.hidden = false;
-      exportStatus.textContent = "Vidéo MP4 créée ! Tu peux la télécharger.";
-      await ffmpeg.terminate();
+      exportStatus.textContent = "Vidéo MP4 créée avec l'audio importé ! Tu peux la télécharger.";
     } catch (error) {
       exportStatus.textContent = "Échec de création du MP4 : " + (error?.message || error) + ". Essaie avec une vidéo plus courte ou moins volumineuse.";
     } finally {
-      mp4Button.disabled = false;
+      if (ffmpeg) await ffmpeg.terminate().catch(() => {});
+      mp4Button.disabled = !translationAudioBlob;
     }
   });
 }
 
 installTranslationAudioExport();
-
 
 </script>
  
