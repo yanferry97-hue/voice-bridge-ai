@@ -189,6 +189,15 @@ footer{text-align:center;color:#8495ad;padding:25px}
  </div>
 </section>
 
+<section class="card" id="documentImportCard">
+  <h2>📄 Importer et traduire un document</h2>
+  <p style="color:#aab8ce;line-height:1.6">Cette zone sert aux documents, séparément des fichiers audio et vidéo. Formats pris en charge : PDF contenant du texte et Word .docx. Le texte extrait sera envoyé dans la zone de traduction pour vérification avant traduction.</p>
+  <label for="documentFile">Sélectionner un document PDF ou Word (.docx)</label>
+  <input type="file" id="documentFile" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+  <button class="primary" type="button" id="extractDocumentButton">📖 Lire le document et préparer le texte</button>
+  <div id="documentStatus" role="status" aria-live="polite" style="margin-top:12px;color:#55d6c2;line-height:1.6">Aucun document sélectionné.</div>
+</section>
+
 <section class="card">
  <h2>🗣️ Options vocales</h2>
  <label>Style de restitution</label>
@@ -213,14 +222,6 @@ footer{text-align:center;color:#8495ad;padding:25px}
 </main>
 
 
-<section class="card" id="documentImportCard">
-  <h2>📄 Traduire un document</h2>
-  <p style="color:#aab8ce">Importez un document PDF ou Word (.docx). Son texte sera extrait puis placé dans la zone de traduction.</p>
-  <label for="documentFile">Choisir un document PDF ou Word</label>
-  <input type="file" id="documentFile" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
-  <button class="primary" type="button" id="extractDocumentButton">📖 Extraire le texte du document</button>
-  <div id="documentStatus" role="status" style="margin-top:12px;color:#55d6c2"></div>
-</section>
 
 <section class="card">
   <h2>🌐 Traduction intelligente de texte</h2>
