@@ -393,7 +393,7 @@ async function translateText() {
   const chunks = [];
   let remaining = text;
   while (remaining.length > 6000) {
-    let cut = remaining.lastIndexOf("\\n", 6000);
+    let cut = remaining.lastIndexOf("\n", 6000);
     if (cut < 3000) cut = remaining.lastIndexOf(" ", 6000);
     if (cut < 3000) cut = 6000;
     chunks.push(remaining.slice(0, cut));
@@ -466,7 +466,7 @@ async function translateText() {
       }
 
       translatedChunks.push(result);
-      output.value = translatedChunks.join("\\n\\n");
+      output.value = translatedChunks.join("\n\n");
     }
 
     status.textContent =
