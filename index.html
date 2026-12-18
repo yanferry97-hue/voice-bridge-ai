@@ -622,12 +622,28 @@ function installTranslationAudioExport() {
   downloadLink.style.marginTop = "12px";
   downloadLink.style.color = "#55d6c2";
 
+  const mp4Button = document.createElement("button");
+  mp4Button.type = "button";
+  mp4Button.textContent = "🎬 Créer la vidéo MP4";
+  mp4Button.disabled = true;
+  mp4Button.style.display = "block";
+  mp4Button.style.marginTop = "12px";
+
+  const mp4Link = document.createElement("a");
+  mp4Link.textContent = "⬇️ Télécharger la vidéo MP4";
+  mp4Link.download = "voice-bridge-video-traduite.mp4";
+  mp4Link.hidden = true;
+  mp4Link.style.display = "block";
+  mp4Link.style.marginTop = "12px";
+  mp4Link.style.color = "#55d6c2";
+
   const exportStatus = document.createElement("p");
   exportStatus.style.color = "#55d6c2";
   exportStatus.setAttribute("aria-live", "polite");
 
-  reader.append(recordButton, finishButton, downloadLink, exportStatus);
+  reader.append(recordButton, finishButton, downloadLink, mp4Button, mp4Link, exportStatus);
 
+  let translationAudioBlob = null;
   let captureStream = null;
   let mediaRecorder = null;
   let audioChunks = [];
@@ -654,6 +670,9 @@ function installTranslationAudioExport() {
       };
       mediaRecorder.onstop = () => {
         const blob = new Blob(audioChunks, { type: "audio/webm" });
+        translationAudioBlob = blob;
+        mp4Button.disabled = false;
+        mp4Link.hidden = true;
         const url = URL.createObjectURL(blob);
         downloadLink.href = url;
         downloadLink.hidden = false;
@@ -675,6 +694,61 @@ function installTranslationAudioExport() {
   finishButton.addEventListener("click", () => {
     if (window.speechSynthesis) speechSynthesis.cancel();
     if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+  });
+
+  mp4Button.addEventListener("click", async () => {
+    const videoFile = document.getElementById("file")?.files?.[0];
+    if (!videoFile || !videoFile.type.startsWith("video/")) {
+      exportStatus.textContent = "Sélectionne d'abord un fichier vidéo.";
+      return;
+    }
+    if (!translationAudioBlob) {
+      exportStatus.textContent = "Enregistre d'abord la voix traduite.";
+      return;
+    }
+
+    mp4Button.disabled = true;
+    mp4Link.hidden = true;
+    exportStatus.textContent = "Préparation du moteur vidéo... Cela peut prendre quelques minutes.";
+
+    try {
+      const { FFmpeg } = await import("https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js");
+      const { fetchFile, toBlobURL } = await import("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js");
+
+      const ffmpeg = new FFmpeg();
+      const baseURL = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm";
+      await ffmpeg.load({
+        coreURL: await toBlobURL(baseURL + "/ffmpeg-core.js", "text/javascript"),
+        wasmURL: await toBlobURL(baseURL + "/ffmpeg-core.wasm", "application/wasm")
+      });
+
+      exportStatus.textContent = "Assemblage de la vidéo et de la voix traduite...";
+      await ffmpeg.writeFile("video-source", await fetchFile(videoFile));
+      await ffmpeg.writeFile("voix-traduite.webm", await fetchFile(translationAudioBlob));
+      await ffmpeg.exec([
+        "-i", "video-source",
+        "-i", "voix-traduite.webm",
+        "-map", "0:v:0",
+        "-map", "1:a:0",
+        "-c:v", "copy",
+        "-c:a", "aac",
+        "-b:a", "192k",
+        "-shortest",
+        "-movflags", "+faststart",
+        "video-traduite.mp4"
+      ]);
+
+      const output = await ffmpeg.readFile("video-traduite.mp4");
+      const mp4Blob = new Blob([output], { type: "video/mp4" });
+      mp4Link.href = URL.createObjectURL(mp4Blob);
+      mp4Link.hidden = false;
+      exportStatus.textContent = "Vidéo MP4 créée ! Tu peux la télécharger.";
+      await ffmpeg.terminate();
+    } catch (error) {
+      exportStatus.textContent = "Échec de création du MP4 : " + (error?.message || error) + ". Essaie avec une vidéo plus courte ou moins volumineuse.";
+    } finally {
+      mp4Button.disabled = false;
+    }
   });
 }
 
