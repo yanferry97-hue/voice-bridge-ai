@@ -479,7 +479,7 @@ async function extractDocumentText() {
         pages.push(content.items.map(item => item.str || "").join(" "));
       }
       extracted = pages.join("\n\n");
-    } else if (file.type.startsWith("image/") || /\\.(png|jpe?g|webp|bmp|tiff?)$/i.test(lowerName)) {
+    } else if (file.type.startsWith("image/") || /\.(png|jpe?g|webp|bmp|tiff?)$/i.test(lowerName)) {
       status.textContent = "Reconnaissance du texte de l’image en cours (OCR)...";
       if (!window.Tesseract) {
         await new Promise((resolve, reject) => {
