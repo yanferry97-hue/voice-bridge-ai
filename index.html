@@ -193,7 +193,7 @@ footer{text-align:center;color:#8495ad;padding:25px}
   <h2>📄 Importer et traduire un document</h2>
   <p style="color:#aab8ce;line-height:1.6">Cette zone sert aux documents, séparément des fichiers audio et vidéo. Formats proposés : PDF, Word (.doc/.docx) et images/captures d’écran (PNG, JPG, JPEG, WEBP, BMP, TIFF). Les formats anciens ou les PDF scannés peuvent nécessiter une conversion ou une reconnaissance OCR.</p>
   <label for="documentFile">Sélectionner un document Word, PDF ou une capture d’écran</label>
-  <input type="file" id="documentFile" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff">
+  <input type="file" id="documentFile" accept="*/*">
   <button class="primary" type="button" id="extractDocumentButton">📖 Lire le document et préparer le texte</button>
   <div id="documentStatus" role="status" aria-live="polite" style="margin-top:12px;color:#55d6c2;line-height:1.6">Aucun document sélectionné.</div>
 </section>
