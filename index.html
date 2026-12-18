@@ -212,6 +212,16 @@ footer{text-align:center;color:#8495ad;padding:25px}
 
 </main>
 
+
+<section class="card" id="documentImportCard">
+  <h2>📄 Traduire un document</h2>
+  <p style="color:#aab8ce">Importez un document PDF ou Word (.docx). Son texte sera extrait puis placé dans la zone de traduction.</p>
+  <label for="documentFile">Choisir un document PDF ou Word</label>
+  <input type="file" id="documentFile" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+  <button class="primary" type="button" id="extractDocumentButton">📖 Extraire le texte du document</button>
+  <div id="documentStatus" role="status" style="margin-top:12px;color:#55d6c2"></div>
+</section>
+
 <section class="card">
   <h2>🌐 Traduction intelligente de texte</h2>
 
@@ -440,6 +450,62 @@ async function translateText() {
   }
 }
 
+
+async function extractDocumentText() {
+  const fileInput = document.getElementById("documentFile");
+  const status = document.getElementById("documentStatus");
+  const button = document.getElementById("extractDocumentButton");
+  const file = fileInput.files && fileInput.files[0];
+  if (!file) {
+    status.textContent = "Veuillez sélectionner un document PDF ou Word.";
+    return;
+  }
+  button.disabled = true;
+  status.textContent = "Lecture du document en cours...";
+  try {
+    let extracted = "";
+    const lowerName = file.name.toLowerCase();
+    if (lowerName.endsWith(".pdf") || file.type === "application/pdf") {
+      const pdfjs = await import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs");
+      pdfjs.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs";
+      const data = new Uint8Array(await file.arrayBuffer());
+      const pdf = await pdfjs.getDocument({ data }).promise;
+      const pages = [];
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+        status.textContent = "Lecture du PDF : page " + pageNumber + " sur " + pdf.numPages + "...";
+        const page = await pdf.getPage(pageNumber);
+        const content = await page.getTextContent();
+        pages.push(content.items.map(item => item.str || "").join(" "));
+      }
+      extracted = pages.join("\n\n");
+    } else if (lowerName.endsWith(".docx") || file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+      if (!window.mammoth) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = "https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js";
+          script.onload = resolve;
+          script.onerror = () => reject(new Error("Impossible de charger le lecteur Word."));
+          document.head.appendChild(script);
+        });
+      }
+      const result = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+      extracted = result.value || "";
+    } else {
+      throw new Error("Format non pris en charge. Utilisez un PDF ou un Word .docx.");
+    }
+    extracted = extracted.trim();
+    if (!extracted) throw new Error("Aucun texte n'a été extrait. Le PDF est peut-être un scan ou une image.");
+    const input = document.getElementById("translationInput");
+    input.value = extracted;
+    status.textContent = "Texte extrait (" + extracted.length.toLocaleString("fr-FR") + " caractères) et transféré dans la zone de traduction. Choisissez les langues puis cliquez sur « Traduire maintenant ». Les PDF scannés nécessitent une reconnaissance OCR.";
+    input.scrollIntoView({ behavior: "smooth", block: "center" });
+  } catch (error) {
+    status.textContent = "Erreur : " + (error.message || error);
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function copyTranslation() {
   const output = document.getElementById("translationOutput");
   const status = document.getElementById("translationStatus");
@@ -620,6 +686,7 @@ function installVoiceReader() {
 
 
 installVoiceReader();
+document.getElementById("extractDocumentButton")?.addEventListener("click", extractDocumentText);
 
 // Import d'un vrai fichier audio généré par le moteur vocal
 function installTranslationAudioExport() {
