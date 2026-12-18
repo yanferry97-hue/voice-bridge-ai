@@ -595,7 +595,91 @@ function installVoiceReader() {
   });
 }
 
+
 installVoiceReader();
+
+// Enregistrement local de la voix de traduction (test navigateur)
+function installTranslationAudioExport() {
+  const reader = document.getElementById("voiceReader");
+  if (!reader || document.getElementById("recordTranslationAudio")) return;
+
+  const recordButton = document.createElement("button");
+  recordButton.id = "recordTranslationAudio";
+  recordButton.type = "button";
+  recordButton.textContent = "🎙️ Enregistrer la traduction";
+
+  const finishButton = document.createElement("button");
+  finishButton.type = "button";
+  finishButton.textContent = "⏹ Terminer et créer le fichier";
+  finishButton.disabled = true;
+  finishButton.style.marginLeft = "8px";
+
+  const downloadLink = document.createElement("a");
+  downloadLink.textContent = "⬇️ Télécharger l'audio de traduction";
+  downloadLink.download = "voice-bridge-traduction.webm";
+  downloadLink.hidden = true;
+  downloadLink.style.display = "block";
+  downloadLink.style.marginTop = "12px";
+  downloadLink.style.color = "#55d6c2";
+
+  const exportStatus = document.createElement("p");
+  exportStatus.style.color = "#55d6c2";
+  exportStatus.setAttribute("aria-live", "polite");
+
+  reader.append(recordButton, finishButton, downloadLink, exportStatus);
+
+  let captureStream = null;
+  let mediaRecorder = null;
+  let audioChunks = [];
+
+  recordButton.addEventListener("click", async () => {
+    try {
+      if (!navigator.mediaDevices?.getDisplayMedia || !window.MediaRecorder) {
+        throw new Error("L'enregistrement audio n'est pas pris en charge par ce navigateur.");
+      }
+      captureStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+      if (!captureStream.getAudioTracks().length) {
+        captureStream.getTracks().forEach(track => track.stop());
+        captureStream = null;
+        throw new Error("Aucun son partagé. Choisissez l'onglet de l'application et activez le partage audio.");
+      }
+
+      const audioStream = new MediaStream(captureStream.getAudioTracks());
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+        ? "audio/webm;codecs=opus" : "audio/webm";
+      mediaRecorder = new MediaRecorder(audioStream, { mimeType });
+      audioChunks = [];
+      mediaRecorder.ondataavailable = event => {
+        if (event.data.size) audioChunks.push(event.data);
+      };
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(audioChunks, { type: "audio/webm" });
+        const url = URL.createObjectURL(blob);
+        downloadLink.href = url;
+        downloadLink.hidden = false;
+        exportStatus.textContent = "Fichier audio prêt. Tu peux le télécharger.";
+        if (captureStream) captureStream.getTracks().forEach(track => track.stop());
+        captureStream = null;
+        recordButton.disabled = false;
+        finishButton.disabled = true;
+      };
+      mediaRecorder.start();
+      recordButton.disabled = true;
+      finishButton.disabled = false;
+      exportStatus.textContent = "Enregistrement actif. Clique maintenant sur « Écouter la traduction ».";
+    } catch (error) {
+      exportStatus.textContent = "Impossible de démarrer : " + error.message;
+    }
+  });
+
+  finishButton.addEventListener("click", () => {
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+  });
+}
+
+installTranslationAudioExport();
+
 
 </script>
  
