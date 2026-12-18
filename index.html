@@ -732,8 +732,8 @@ function installTranslationAudioExport() {
       if (!workerResponse.ok) throw new Error("Impossible de récupérer le moteur de travail FFmpeg.");
       let workerSource = await workerResponse.text();
       workerSource = workerSource
-        .replace(/from\\s+["']\\.\\/const\\.js["']/g, 'from "' + ffmpegPackageURL + '/const.js"')
-        .replace(/from\\s+["']\\.\\/errors\\.js["']/g, 'from "' + ffmpegPackageURL + '/errors.js"');
+        .replace(/from\s+["']\.\/const\.js["']/g, 'from "' + ffmpegPackageURL + '/const.js"')
+        .replace(/from\s+["']\.\/errors\.js["']/g, 'from "' + ffmpegPackageURL + '/errors.js"');
       const classWorkerURL = URL.createObjectURL(
         new Blob([workerSource], { type: "text/javascript" })
       );
