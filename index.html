@@ -223,7 +223,7 @@ footer{text-align:center;color:#8495ad;padding:25px}
   <label>Votre texte à traduire</label>
   <textarea id="translationInput"
     placeholder="Écrivez ou collez votre texte ici..."
-    maxlength="450"
+    maxlength="10000"
     style="width:100%;min-height:120px;padding:14px;
     background:#0d1930;color:white;border:1px solid #344968;
     border-radius:9px;resize:vertical">
@@ -378,41 +378,62 @@ async function translateText() {
     return;
   }
 
-  if (new TextEncoder().encode(text).length > 450) {
-    status.textContent = "Texte trop long. Réduisez sa longueur.";
-    return;
+  // Découper le texte en blocs de 400 octets maximum, sans couper les caractères.
+  const chunks = [];
+  let current = "";
+  const words = text.match(/\\s+|[^\\s]+/gu) || [];
+  for (const word of words) {
+    const candidate = current + word;
+    if (new TextEncoder().encode(candidate).length <= 400) {
+      current = candidate;
+      continue;
+    }
+    if (current) chunks.push(current);
+    current = "";
+    if (new TextEncoder().encode(word).length <= 400) {
+      current = word;
+    } else {
+      for (const character of Array.from(word)) {
+        if (new TextEncoder().encode(current + character).length > 400) {
+          if (current) chunks.push(current);
+          current = character;
+        } else {
+          current += character;
+        }
+      }
+    }
   }
+  if (current) chunks.push(current);
 
   button.disabled = true;
   button.textContent = "Traduction en cours...";
-  status.textContent = "Traduction en cours...";
+  status.textContent = "Préparation de " + chunks.length + " passage(s)...";
   output.value = "";
 
-  const params = new URLSearchParams({
-    q: text,
-    langpair: source + "|" + target
-  });
-
   try {
-    const response = await fetch(
-      "https://api.mymemory.translated.net/get?" + params.toString()
-    );
+    const translatedChunks = [];
+    for (let index = 0; index < chunks.length; index++) {
+      status.textContent = "Traduction du passage " + (index + 1) + " sur " + chunks.length + "...";
+      const params = new URLSearchParams({
+        q: chunks[index],
+        langpair: source + "|" + target
+      });
 
-    if (!response.ok) {
-      throw new Error("Erreur de connexion.");
+      const response = await fetch(
+        "https://api.mymemory.translated.net/get?" + params.toString()
+      );
+      if (!response.ok) throw new Error("Erreur de connexion au passage " + (index + 1) + ".");
+      const data = await response.json();
+      if (data.responseStatus !== 200 || data.quotaFinished) {
+        throw new Error(data.responseDetails || "Service indisponible au passage " + (index + 1) + ".");
+      }
+      translatedChunks.push(data.responseData.translatedText || "");
+      output.value = translatedChunks.join("");
     }
 
-    const data = await response.json();
-
-    if (data.responseStatus !== 200 || data.quotaFinished) {
-      throw new Error(data.responseDetails || "Service indisponible.");
-    }
-
-    output.value = data.responseData.translatedText;
-    status.textContent = "✓ Traduction terminée !";
-
+    status.textContent = "✓ Traduction terminée ! (" + chunks.length + " passage(s))";
   } catch (error) {
-    status.textContent = "Échec : " + error.message;
+    status.textContent = "Traduction interrompue : " + error.message + " Tu peux réessayer.";
   } finally {
     button.disabled = false;
     button.textContent = "🌍 Traduire maintenant";
