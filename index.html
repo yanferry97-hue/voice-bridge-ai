@@ -649,7 +649,15 @@ function installTranslationAudioExport() {
   exportStatus.style.color = "#55d6c2";
   exportStatus.setAttribute("aria-live", "polite");
 
-  exportPanel.append(audioLabel, audioFileInput, mp4Button, mp4Link, exportStatus);
+  const progressBar = document.createElement("progress");
+  progressBar.max = 1;
+  progressBar.value = 0;
+  progressBar.style.display = "block";
+  progressBar.style.width = "100%";
+  progressBar.style.height = "18px";
+  progressBar.style.marginTop = "14px";
+
+  exportPanel.append(audioLabel, audioFileInput, mp4Button, progressBar, mp4Link, exportStatus);
   anchor.insertAdjacentElement("afterend", exportPanel);
 
   let translationAudioBlob = null;
@@ -677,6 +685,7 @@ function installTranslationAudioExport() {
 
     mp4Button.disabled = true;
     mp4Link.hidden = true;
+    progressBar.value = 0;
     exportStatus.textContent = "Préparation du moteur vidéo... Cela peut prendre quelques minutes.";
 
     let ffmpeg;
@@ -685,6 +694,11 @@ function installTranslationAudioExport() {
       const { fetchFile, toBlobURL } = await import("https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js");
 
       ffmpeg = new FFmpeg();
+      ffmpeg.on("progress", ({ progress }) => {
+        const percent = Math.max(0, Math.min(1, Number(progress) || 0));
+        progressBar.value = percent;
+        exportStatus.textContent = "Création du MP4 en cours : " + Math.round(percent * 100) + " %";
+      });
       const baseURL = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm";
       const classWorkerURL = "https://raw.githack.com/yanferry97-hue/voice-bridge-ai/feature/video-export-test/ffmpeg-worker/worker.js";
       await ffmpeg.load({
@@ -765,6 +779,7 @@ function installTranslationAudioExport() {
 
       const output = await ffmpeg.readFile("video-traduite.mp4");
       const mp4Blob = new Blob([output], { type: "video/mp4" });
+      progressBar.value = 1;
       mp4Link.href = URL.createObjectURL(mp4Blob);
       mp4Link.hidden = false;
       exportStatus.textContent = "Vidéo MP4 créée avec l'audio importé ! Tu peux la télécharger.";
