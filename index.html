@@ -726,17 +726,7 @@ function installTranslationAudioExport() {
 
       const ffmpeg = new FFmpeg();
       const baseURL = "https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm";
-      const ffmpegPackageURL = "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm";
-      exportStatus.textContent = "Préparation du moteur vidéo...";
-      const workerResponse = await fetch(ffmpegPackageURL + "/worker.js");
-      if (!workerResponse.ok) throw new Error("Impossible de récupérer le moteur de travail FFmpeg.");
-      let workerSource = await workerResponse.text();
-      workerSource = workerSource
-        .replace(/from\s+["']\.\/const\.js["']/g, 'from "' + ffmpegPackageURL + '/const.js"')
-        .replace(/from\s+["']\.\/errors\.js["']/g, 'from "' + ffmpegPackageURL + '/errors.js"');
-      const classWorkerURL = URL.createObjectURL(
-        new Blob([workerSource], { type: "text/javascript" })
-      );
+      const classWorkerURL = "https://raw.githack.com/yanferry97-hue/voice-bridge-ai/feature/video-export-test/ffmpeg-worker/worker.js";
       await ffmpeg.load({
         coreURL: await toBlobURL(baseURL + "/ffmpeg-core.js", "text/javascript"),
         wasmURL: await toBlobURL(baseURL + "/ffmpeg-core.wasm", "application/wasm"),
