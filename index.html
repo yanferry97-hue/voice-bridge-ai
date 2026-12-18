@@ -700,18 +700,68 @@ function installTranslationAudioExport() {
         ? "ogg" : translationAudioBlob.name && translationAudioBlob.name.toLowerCase().endsWith(".webm")
         ? "webm" : "mp3";
       await ffmpeg.writeFile("voix-traduite." + audioExtension, await fetchFile(translationAudioBlob));
-      await ffmpeg.exec([
+
+      // Ajustement global de la voix à la durée réelle des segments parlés.
+      let audioFilter = null;
+      const segments = Array.isArray(window.voiceBridgeSegments) ? window.voiceBridgeSegments : [];
+      if (segments.length) {
+        const starts = segments.map(segment => Number(segment.start)).filter(Number.isFinite);
+        const ends = segments.map(segment => Number(segment.end)).filter(Number.isFinite);
+        if (starts.length && ends.length) {
+          const speechStart = Math.max(0, Math.min(...starts));
+          const speechEnd = Math.max(...ends);
+          const targetDuration = speechEnd - speechStart;
+
+          const audioUrl = URL.createObjectURL(translationAudioBlob);
+          const translatedAudioDuration = await new Promise((resolve, reject) => {
+            const audioProbe = new Audio();
+            audioProbe.preload = "metadata";
+            audioProbe.onloadedmetadata = () => {
+              URL.revokeObjectURL(audioUrl);
+              resolve(audioProbe.duration);
+            };
+            audioProbe.onerror = () => {
+              URL.revokeObjectURL(audioUrl);
+              reject(new Error("Impossible de lire la durée du fichier audio traduit."));
+            };
+            audioProbe.src = audioUrl;
+          });
+
+          if (targetDuration > 0 && Number.isFinite(translatedAudioDuration) && translatedAudioDuration > 0) {
+            const tempo = translatedAudioDuration / targetDuration;
+            const tempoFilters = [];
+            let remainingTempo = tempo;
+            while (remainingTempo > 2) {
+              tempoFilters.push("atempo=2");
+              remainingTempo /= 2;
+            }
+            while (remainingTempo < 0.5) {
+              tempoFilters.push("atempo=0.5");
+              remainingTempo /= 0.5;
+            }
+            tempoFilters.push("atempo=" + remainingTempo.toFixed(5));
+            if (speechStart > 0) tempoFilters.push("adelay=" + Math.round(speechStart * 1000) + ":all=1");
+            audioFilter = tempoFilters.join(",");
+            exportStatus.textContent = "Synchronisation globale avec les " + segments.length + " segments détectés...";
+          }
+        }
+      }
+
+      const ffmpegArgs = [
         "-i", "video-source",
         "-i", "voix-traduite." + audioExtension,
         "-map", "0:v:0",
-        "-map", "1:a:0",
+        "-map", "1:a:0"
+      ];
+      if (audioFilter) ffmpegArgs.push("-af", audioFilter);
+      ffmpegArgs.push(
         "-c:v", "copy",
         "-c:a", "aac",
         "-b:a", "192k",
-        "-shortest",
         "-movflags", "+faststart",
         "video-traduite.mp4"
-      ]);
+      );
+      await ffmpeg.exec(ffmpegArgs);
 
       const output = await ffmpeg.readFile("video-traduite.mp4");
       const mp4Blob = new Blob([output], { type: "video/mp4" });
