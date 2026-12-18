@@ -626,8 +626,17 @@ function installTranslationAudioExport() {
   mp4Button.type = "button";
   mp4Button.textContent = "🎬 Créer la vidéo MP4";
   mp4Button.disabled = true;
+  mp4Button.hidden = false;
   mp4Button.style.display = "block";
+  mp4Button.style.visibility = "visible";
+  mp4Button.style.opacity = "1";
   mp4Button.style.marginTop = "12px";
+  mp4Button.style.padding = "12px 18px";
+  mp4Button.style.background = "#087f75";
+  mp4Button.style.color = "#ffffff";
+  mp4Button.style.border = "2px solid #55d6c2";
+  mp4Button.style.borderRadius = "8px";
+  mp4Button.style.cursor = "pointer";
 
   const mp4Link = document.createElement("a");
   mp4Link.textContent = "⬇️ Télécharger la vidéo MP4";
