@@ -728,7 +728,7 @@ function installTranslationAudioExport() {
           });
 
           if (targetDuration > 0 && Number.isFinite(translatedAudioDuration) && translatedAudioDuration > 0) {
-            const tempo = translatedAudioDuration / targetDuration;
+            const tempo = (translatedAudioDuration / targetDuration) * 1.15; // accélération supplémentaire de 15 % pour rattraper les mouvements des lèvres
             const tempoFilters = [];
             let remainingTempo = tempo;
             while (remainingTempo > 2) {
