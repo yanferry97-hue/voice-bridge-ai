@@ -600,8 +600,15 @@ installVoiceReader();
 
 // Import d'un vrai fichier audio généré par le moteur vocal
 function installTranslationAudioExport() {
-  const reader = document.getElementById("voiceReader");
-  if (!reader || document.getElementById("translationAudioFile")) return;
+  const anchor = document.getElementById("preview");
+  if (!anchor || document.getElementById("translationAudioFile")) return;
+
+  const exportPanel = document.createElement("section");
+  exportPanel.style.margin = "18px 0";
+  exportPanel.style.padding = "16px";
+  exportPanel.style.border = "2px solid #55d6c2";
+  exportPanel.style.borderRadius = "12px";
+  exportPanel.style.background = "#0d1930";
 
   const audioLabel = document.createElement("label");
   audioLabel.textContent = "Importer l'audio MP3 créé avec le moteur vocal :";
@@ -640,7 +647,8 @@ function installTranslationAudioExport() {
   exportStatus.style.color = "#55d6c2";
   exportStatus.setAttribute("aria-live", "polite");
 
-  reader.append(audioLabel, audioFileInput, mp4Button, mp4Link, exportStatus);
+  exportPanel.append(audioLabel, audioFileInput, mp4Button, mp4Link, exportStatus);
+  anchor.insertAdjacentElement("afterend", exportPanel);
 
   let translationAudioBlob = null;
 
