@@ -191,9 +191,9 @@ footer{text-align:center;color:#8495ad;padding:25px}
 
 <section class="card" id="documentImportCard">
   <h2>📄 Importer et traduire un document</h2>
-  <p style="color:#aab8ce;line-height:1.6">Cette zone sert aux documents, séparément des fichiers audio et vidéo. Formats pris en charge : PDF contenant du texte et Word .docx. Le texte extrait sera envoyé dans la zone de traduction pour vérification avant traduction.</p>
-  <label for="documentFile">Sélectionner un document PDF ou Word (.docx)</label>
-  <input type="file" id="documentFile" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+  <p style="color:#aab8ce;line-height:1.6">Cette zone sert aux documents, séparément des fichiers audio et vidéo. Formats proposés : PDF, Word (.doc/.docx) et images/captures d’écran (PNG, JPG, JPEG, WEBP, BMP, TIFF). Les formats anciens ou les PDF scannés peuvent nécessiter une conversion ou une reconnaissance OCR.</p>
+  <label for="documentFile">Sélectionner un document Word, PDF ou une capture d’écran</label>
+  <input type="file" id="documentFile" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff">
   <button class="primary" type="button" id="extractDocumentButton">📖 Lire le document et préparer le texte</button>
   <div id="documentStatus" role="status" aria-live="polite" style="margin-top:12px;color:#55d6c2;line-height:1.6">Aucun document sélectionné.</div>
 </section>
@@ -458,7 +458,7 @@ async function extractDocumentText() {
   const button = document.getElementById("extractDocumentButton");
   const file = fileInput.files && fileInput.files[0];
   if (!file) {
-    status.textContent = "Veuillez sélectionner un document PDF ou Word.";
+    status.textContent = "Veuillez sélectionner un document Word, PDF ou une image.";
     return;
   }
   button.disabled = true;
@@ -479,6 +479,24 @@ async function extractDocumentText() {
         pages.push(content.items.map(item => item.str || "").join(" "));
       }
       extracted = pages.join("\n\n");
+    } else if (file.type.startsWith("image/") || /\\.(png|jpe?g|webp|bmp|tiff?)$/i.test(lowerName)) {
+      status.textContent = "Reconnaissance du texte de l’image en cours (OCR)...";
+      if (!window.Tesseract) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+          script.onload = resolve;
+          script.onerror = () => reject(new Error("Impossible de charger le moteur OCR. Vérifiez votre connexion internet."));
+          document.head.appendChild(script);
+        });
+      }
+      const worker = await window.Tesseract.createWorker("fra+eng");
+      try {
+        const result = await worker.recognize(file);
+        extracted = result.data.text || "";
+      } finally {
+        await worker.terminate();
+      }
     } else if (lowerName.endsWith(".docx") || file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
       if (!window.mammoth) {
         await new Promise((resolve, reject) => {
@@ -492,7 +510,7 @@ async function extractDocumentText() {
       const result = await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
       extracted = result.value || "";
     } else {
-      throw new Error("Format non pris en charge. Utilisez un PDF ou un Word .docx.");
+      throw new Error("Ce format Word ancien (.doc) ne peut pas encore être lu directement. Ouvrez-le dans Word puis enregistrez-le au format .docx.");
     }
     extracted = extracted.trim();
     if (!extracted) throw new Error("Aucun texte n'a été extrait. Le PDF est peut-être un scan ou une image.");
