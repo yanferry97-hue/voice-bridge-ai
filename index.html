@@ -492,7 +492,9 @@ if (voiceBridgeFile) {
       }
 
       const recognizedText = result.text || "";
-transcriptionResult.textContent = recognizedText;
+      // Conserver les segments horodatés renvoyés par Groq pour la synchronisation.
+      window.voiceBridgeSegments = Array.isArray(result.segments) ? result.segments : [];
+      transcriptionResult.textContent = recognizedText;
 
 const inputForTranslation = document.getElementById("translationInput");
 
