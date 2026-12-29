@@ -877,51 +877,8 @@ function installTranslationAudioExport() {
   );
 }
 
-      // Ajustement global de la voix à la durée réelle des segments parlés.
-      let audioFilter = null;
-      const segments = Array.isArray(window.voiceBridgeSegments) ? window.voiceBridgeSegments : [];
-      if (segments.length) {
-        const starts = segments.map(segment => Number(segment.start)).filter(Number.isFinite);
-        const ends = segments.map(segment => Number(segment.end)).filter(Number.isFinite);
-        if (starts.length && ends.length) {
-          const speechStart = Math.max(0, Math.min(...starts));
-          const speechEnd = Math.max(...ends);
-          const targetDuration = speechEnd - speechStart;
-
-          const audioUrl = URL.createObjectURL(translationAudioBlob);
-          const translatedAudioDuration = await new Promise((resolve, reject) => {
-            const audioProbe = new Audio();
-            audioProbe.preload = "metadata";
-            audioProbe.onloadedmetadata = () => {
-              URL.revokeObjectURL(audioUrl);
-              resolve(audioProbe.duration);
-            };
-            audioProbe.onerror = () => {
-              URL.revokeObjectURL(audioUrl);
-              reject(new Error("Impossible de lire la durée du fichier audio traduit."));
-            };
-            audioProbe.src = audioUrl;
-          });
-
-          if (targetDuration > 0 && Number.isFinite(translatedAudioDuration) && translatedAudioDuration > 0) {
-            const tempo = (translaconst tempo = Math.min(1.10, Math.max(0.90, translatedAudioDuration / targetDuration));tedAudioDuration / targetDuration) * 1.15; // accélération supplémentaire de 15 % pour rattraper les mouvements des lèvres
-            const tempoFilters = [];
-            let remainingTempo = tempo;
-            while (remainingTempo > 2) {
-              tempoFilters.push("atempo=2");
-              remainingTempo /= 2;
-            }
-            while (remainingTempo < 0.5) {
-              tempoFilters.push("atempo=0.5");
-              remainingTempo /= 0.5;
-            }
-            tempoFilters.push("atempo=" + remainingTempo.toFixed(5));
-            if (speechStart > 0) tempoFilters.push("adelay=" + Math.round(speechStart * 1000) + ":all=1");
-            audioFilter = tempoFilters.join(",");
-            exportStatus.textContent = "Synchronisation globale avec les " + segments.length + " segments détectés...";
-          }
-        }
-      }
+    // Conservation de la vitesse originale de la voix traduite.
+let audioFilter = null;
 
      const ffmpegArgs = [
   "-i", "video-source",
