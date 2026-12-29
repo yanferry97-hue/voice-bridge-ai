@@ -447,6 +447,7 @@ async function translateText() {
           lastError = null;
           break;
         } catch (error) {
+        
           lastError = error;
           if (attempt < 3) {
             status.textContent =
@@ -963,6 +964,8 @@ await ffmpeg.exec(ffmpegArgs);
       mp4Link.hidden = false;
       exportStatus.textContent = "Vidéo MP4 créée avec l'audio importé ! Tu peux la télécharger.";
     } catch (error) {
+     console.error("ERREUR DÉTAILLÉE EXPORT MP4 :", error);
+  console.error("PILE DE L'ERREUR :", error?.stack);
       exportStatus.textContent = "Échec de création du MP4 : " + (error?.message || error) + ". Essaie avec une vidéo plus courte ou moins volumineuse.";
     } finally {
       if (ffmpeg) {
