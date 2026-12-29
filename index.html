@@ -922,29 +922,40 @@ function installTranslationAudioExport() {
         }
       }
 
-      const ffmpegArgs = [
-        "-i", "video-source",
-        "-i", "voix-traduite." + audioExtension,
-        "-map", "0:v:0",
-        "-map", "1:a:0"
-      ];
-     if (subtitleFile) {
-  ffmpegArgs.splice(2, 0, "-i", "sous-titres.srt");
+     const ffmpegArgs = [
+  "-i", "video-source",
+  "-i", "voix-traduite." + audioExtension
+];
+
+if (subtitleFile) {
+  ffmpegArgs.push("-i", "sous-titres.srt");
+}
+
+ffmpegArgs.push(
+  "-map", "0:v:0",
+  "-map", "1:a:0"
+);
+
+if (subtitleFile) {
   ffmpegArgs.push(
     "-map", "2:0",
     "-c:s", "mov_text"
   );
 }
-      if (audioFilter) ffmpegArgs.push("-af", audioFilter);
-      ffmpegArgs.push(
-        "-c:v", "copy",
-        "-c:a", "aac",
-        "-b:a", "192k",
-        "-movflags", "+faststart",
-        "video-traduite.mp4"
-      );
-      await ffmpeg.exec(ffmpegArgs);
 
+if (audioFilter) {
+  ffmpegArgs.push("-af", audioFilter);
+}
+
+ffmpegArgs.push(
+  "-c:v", "copy",
+  "-c:a", "aac",
+  "-b:a", "192k",
+  "-movflags", "+faststart",
+  "video-traduite.mp4"
+);
+
+await ffmpeg.exec(ffmpegArgs);
       const output = await ffmpeg.readFile("video-traduite.mp4");
       const mp4Blob = new Blob([output], { type: "video/mp4" });
       progressBar.value = 1;
