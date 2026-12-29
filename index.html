@@ -954,7 +954,13 @@ function installTranslationAudioExport() {
     } catch (error) {
       exportStatus.textContent = "Échec de création du MP4 : " + (error?.message || error) + ". Essaie avec une vidéo plus courte ou moins volumineuse.";
     } finally {
-      if (ffmpeg) await ffmpeg.terminate().catch(() => {});
+      if (ffmpeg) {
+  try {
+    await ffmpeg.terminate();
+  } catch (cleanupError) {
+    console.warn("Erreur lors de la fermeture de FFmpeg :", cleanupError);
+  }
+}
       mp4Button.disabled = !translationAudioBlob;
     }
   });
