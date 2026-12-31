@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test audio - VOICE BRIDGE AI</title>
+<style>
+body{font-family:Arial,sans-serif;background:#0b1222;color:#fff;max-width:760px;margin:35px auto;padding:20px}
+.card{background:#15223a;border:1px solid #344968;border-radius:14px;padding:22px}
+textarea,select{width:100%;box-sizing:border-box;padding:12px;margin:8px 0 16px;background:#0d1930;color:#fff;border:1px solid #46617e;border-radius:8px}
+button{padding:12px 16px;margin:5px 5px 5px 0;border:0;border-radius:8px;background:#20bba9;color:#071c26;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+#status{margin-top:15px;color:#55d6c2;line-height:1.5}
+small{color:#b8c7dc;line-height:1.5}
+</style>
+</head>
+<body>
+<h1>🔊 Test d'enregistrement vocal</h1>
+<div class="card">
+<p>Ce test vérifie si ton navigateur peut enregistrer la voix prononcée et créer un fichier audio.</p>
+<label for="phrase">Texte à lire</label>
+<textarea id="phrase" rows="4">Bonjour ! Ceci est un test audio de VOICE BRIDGE AI. Si tu entends cette phrase, l'enregistrement vocal fonctionne.</textarea>
+<label for="lang">Langue de lecture</label>
+<select id="lang">
+<option value="fr-FR">Français</option>
+<option value="en-US">Anglais</option>
+<option value="zh-CN">Chinois mandarin</option>
+<option value="es-ES">Espagnol</option>
+<option value="de-DE">Allemand</option>
+</select>
+<p><button id="record">1. Autoriser et démarrer l'enregistrement</button>
+<button id="speak" disabled>2. Lire le texte</button>
+<button id="stop" disabled>3. Arrêter et créer le fichier</button></p>
+<div id="status">En attente du test.</div>
+<audio id="player" controls hidden></audio>
+<p><a id="download" hidden download="voice-bridge-test.webm" style="color:#55d6c2">Télécharger le fichier audio</a></p>
+<hr>
+<small>Lors de l'autorisation, choisis l'onglet de ce test et active le partage de l'audio de l'onglet si Opera le propose. Ne partage pas tout ton écran si ce n'est pas nécessaire. L'enregistrement reste local dans ton navigateur.</small>
+</div>
+<script>
+const recordBtn=document.getElementById('record');
+const speakBtn=document.getElementById('speak');
+const stopBtn=document.getElementById('stop');
+const status=document.getElementById('status');
+const player=document.getElementById('player');
+const download=document.getElementById('download');
+let stream=null, recorder=null, chunks=[];
+recordBtn.addEventListener('click',async()=>{
+ try{
+  if(!navigator.mediaDevices?.getDisplayMedia || !window.MediaRecorder) throw new Error("Cette version du navigateur ne prend pas en charge l'enregistrement de l'audio d'onglet.");
+  stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});
+  const audioTracks=stream.getAudioTracks();
+  if(!audioTracks.length){stream.getTracks().forEach(t=>t.stop());stream=null;throw new Error("Aucun audio d'onglet n'a été partagé. Recommence et coche le partage audio.");}
+  const audioOnly=new MediaStream(audioTracks);
+  const mime=MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?'audio/webm;codecs=opus':'audio/webm';
+  recorder=new MediaRecorder(audioOnly,{mimeType:mime});
+  chunks=[];
+  recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  recorder.onstop=()=>{
+   const blob=new Blob(chunks,{type:'audio/webm'});
+   const url=URL.createObjectURL(blob);
+   player.src=url;player.hidden=false;
+   download.href=url;download.hidden=false;
+   status.textContent="Enregistrement terminé. Écoute le résultat, puis clique sur « Télécharger le fichier audio ».";
+   stream?.getTracks().forEach(t=>t.stop());stream=null;
+  };
+  recorder.start();
+  speakBtn.disabled=false;stopBtn.disabled=false;recordBtn.disabled=true;
+  status.textContent="Enregistrement actif. Clique maintenant sur « Lire le texte ».";
+ }catch(e){status.textContent="Impossible de démarrer : "+e.message;}
+});
+speakBtn.addEventListener('click',()=>{
+ const text=document.getElementById('phrase').value.trim();
+ if(!text){status.textContent="Saisis d'abord une phrase.";return;}
+ speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(text);
+ u.lang=document.getElementById('lang').value;
+ u.onend=()=>{status.textContent="Lecture terminée. Clique sur « Arrêter et créer le fichier ».";};
+ speechSynthesis.speak(u);
+});
+stopBtn.addEventListener('click',()=>{
+ speechSynthesis.cancel();
+ if(recorder&&recorder.state!=='inactive')recorder.stop();
+ speakBtn.disabled=true;stopBtn.disabled=true;recordBtn.disabled=false;
+});
+</script>
+</body>
+</html>
