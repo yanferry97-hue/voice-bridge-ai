@@ -8,6 +8,7 @@
 <title>VOICE BRIDGE AI</title>
 <style>
 *{box-sizing:border-box}
+ 
 body{
  margin:0;
  font-family:Arial,sans-serif;
@@ -646,10 +647,7 @@ if (recognizedText && inputForTranslation) {
   });
 }
 
-
-function installVoiceReader() {
   const output = document.getElementById("translationOutput");
-
   if (!output || document.getElementById("voiceReader")) return;
 
   const reader = document.createElement("div");
@@ -670,24 +668,34 @@ function installVoiceReader() {
   speakButton.type = "button";
   speakButton.textContent = "🔊 Écouter la traduction";
 
+  const recordButton = document.createElement("button");
+  recordButton.type = "button";
+  recordButton.textContent = "🎙️ Générer l'audio de la traduction";
+  recordButton.style.display = "block";
+  recordButton.style.marginTop = "10px";
+
   const stopButton = document.createElement("button");
   stopButton.type = "button";
   stopButton.textContent = "⏹ Arrêter";
 
-  reader.append(label, select, speakButton, stopButton);
+  reader.append(label, select, speakButton, recordButton, stopButton);
   output.insertAdjacentElement("afterend", reader);
 
-  speakButton.addEventListener("click", () => {
+  let captureStream = null;
+  let mediaRecorder = null;
+  let recordedChunks = [];
+
+  function createUtterance() {
     const text = output.value.trim();
 
     if (!text) {
       alert("Aucune traduction disponible à lire.");
-      return;
+      return null;
     }
 
     if (!window.speechSynthesis) {
       alert("La lecture vocale n'est pas disponible.");
-      return;
+      return null;
     }
 
     const languages = {
@@ -700,7 +708,6 @@ function installVoiceReader() {
 
     const target = document.getElementById("target").value;
     const utterance = new SpeechSynthesisUtterance(text);
-
     utterance.lang = languages[target] || "fr-FR";
 
     const voices = speechSynthesis.getVoices();
@@ -716,23 +723,142 @@ function installVoiceReader() {
         : /male|man|david|mark|daniel|thomas/i.test(v.name)
     );
 
-    if (preferred) {
-      utterance.voice = preferred;
-    } else if (matching.length > 0) {
-      utterance.voice = matching[0];
-    }
+    if (preferred) utterance.voice = preferred;
+    else if (matching.length > 0) utterance.voice = matching[0];
+
+    return utterance;
+  }
+
+  speakButton.addEventListener("click", () => {
+    const utterance = createUtterance();
+    if (!utterance) return;
 
     speechSynthesis.cancel();
     speechSynthesis.speak(utterance);
   });
 
+  recordButton.addEventListener("click", async () => {
+    const utterance = createUtterance();
+    if (!utterance) return;
+
+    if (!navigator.mediaDevices?.getDisplayMedia ||
+        !window.MediaRecorder) {
+      alert("La capture audio n'est pas prise en charge par ce navigateur.");
+      return;
+    }
+
+    try {
+      speechSynthesis.cancel();
+      recordedChunks = [];
+
+      alert(
+        "Choisis l'onglet Opera de VOICE BRIDGE AI et active le partage du son de l'onglet."
+      );
+
+      captureStream = await navigator.mediaDevices.getDisplayMedia({
+        video: true,
+        audio: true
+      });
+
+      const audioTracks = captureStream.getAudioTracks();
+
+      if (!audioTracks.length) {
+        captureStream.getTracks().forEach(track => track.stop());
+        captureStream = null;
+        alert("Aucun son capturé. Réessaie en activant le son de l'onglet.");
+        return;
+      }
+
+      const audioStream = new MediaStream(audioTracks);
+      captureStream.getVideoTracks().forEach(track => track.stop());
+
+      let mimeType = "";
+
+      if (MediaRecorder.isTypeSupported("audio/webm;codecs=opus")) {
+        mimeType = "audio/webm;codecs=opus";
+      } else if (MediaRecorder.isTypeSupported("audio/webm")) {
+        mimeType = "audio/webm";
+      }
+
+      mediaRecorder = mimeType
+        ? new MediaRecorder(audioStream, { mimeType })
+        : new MediaRecorder(audioStream);
+
+      mediaRecorder.ondataavailable = event => {
+        if (event.data && event.data.size > 0) {
+          recordedChunks.push(event.data);
+        }
+      };
+
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(recordedChunks, {
+          type: mediaRecorder.mimeType || "audio/webm"
+        });
+
+        window.voiceBridgeAudioBlob = blob;
+
+        const audioUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = audioUrl;
+        link.download = "voix-traduite.webm";
+        link.textContent = "⬇️ Télécharger l'audio traduit";
+        link.style.display = "block";
+        link.style.marginTop = "10px";
+
+        const oldLink = document.getElementById("voiceBridgeAudioDownload");
+        if (oldLink) oldLink.remove();
+
+        link.id = "voiceBridgeAudioDownload";
+        reader.appendChild(link);
+
+        alert("Enregistrement terminé. Ton audio est prêt.");
+
+        if (captureStream) {
+          captureStream.getTracks().forEach(track => track.stop());
+          captureStream = null;
+        }
+      };
+
+      mediaRecorder.start();
+
+      utterance.onend = () => {
+        if (mediaRecorder && mediaRecorder.state === "recording") {
+          mediaRecorder.stop();
+        }
+      };
+
+      utterance.onerror = () => {
+        if (mediaRecorder && mediaRecorder.state === "recording") {
+          mediaRecorder.stop();
+        }
+        alert("Une erreur est survenue pendant la lecture vocale.");
+      };
+
+      speechSynthesis.speak(utterance);
+
+    } catch (error) {
+      console.error("Erreur de capture audio :", error);
+
+      if (captureStream) {
+        captureStream.getTracks().forEach(track => track.stop());
+        captureStream = null;
+      }
+
+      alert("La capture audio a été annulée ou a échoué. Réessaie.");
+    }
+  });
+
   stopButton.addEventListener("click", () => {
     speechSynthesis.cancel();
+
+    if (mediaRecorder && mediaRecorder.state === "recording") {
+      mediaRecorder.stop();
+    }
   });
 }
 
-
 installVoiceReader();
+
 document.getElementById("extractDocumentButton")?.addEventListener("click", extractDocumentText);
 
 // Import d'un vrai fichier audio généré par le moteur vocal
